@@ -739,6 +739,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     try {
       switch (message.type) {
         case "kulms-totp-save": {
+          // 保存するのは空でない文字列に限る．文字列でない値は TextEncoder が文字列に
+          // 変えるので，無いときは空文字列が，null や数などはその文字列が保存されて，
+          // 保存してあったシークレットが消えるか置き換わり，文字列にできない値では
+          // 例外になっていた．空文字列もシークレットを消すことになるので受けない
+          if (typeof message.secret !== "string" || message.secret === "") {
+            sendResponse({ error: "the secret must be a non-empty string" });
+            break;
+          }
           await saveTotpSecret(message.secret);
           sendResponse({ ok: true });
           break;
